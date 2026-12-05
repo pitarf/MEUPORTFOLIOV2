@@ -2,6 +2,12 @@
 
 Roadmap de acompanhamento para a reestruturação visual de alta conversão, com tema claro por padrão e alternador reativo de temas.
 
+- [x] **Correção do QR Code PIX e Webhook de Assinaturas (`rafaelpitaoficial.com.br` & VPS Oracle)**:
+  - Objetivo: Resolver falhas na geração/leitura do QR Code PIX nas telas de pagamento e ativar a confirmação automática via webhook.
+  - Entregas Realizadas:
+    - Corrigida tag EMV `01` de `12` para `11` no `pixPayloadGenerator.js` e promoção automática de faturas de contingência em `ensureInvoicePix`.
+    - Polling automático (5s) e verificação manual adicionados em `ClientSubscriptionPortal.jsx` e `InvoicePixModal.jsx`.
+
 - [x] **Eliminação de 404 em Rotas Diretas (SPA) e Ponte de Transição de DNS (`144.22.173.125`, `2.25.75.243`)**:
   - Objetivo: Resolver o erro 404 ao acessar rotas diretas como `/portfolio` e cobrir o período de cache do DNS dos provedores locais (Claro/Net).
   - Entregas Realizadas:

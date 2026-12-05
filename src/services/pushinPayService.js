@@ -269,10 +269,16 @@ export const createCashInPix = async ({
         }
     }
 
-    if (finalWebhookUrl && invoiceId) {
+    if (finalWebhookUrl) {
         const separator = finalWebhookUrl.includes('?') ? '&' : '?';
         const webhookToken = settings?.pushinpay_webhook_token || '';
-        finalWebhookUrl = `${finalWebhookUrl}${separator}invoice_id=${encodeURIComponent(invoiceId)}&token=${encodeURIComponent(webhookToken)}`;
+        const params = new URLSearchParams();
+        if (invoiceId) params.set('invoice_id', invoiceId);
+        if (webhookToken) params.set('token', webhookToken);
+        const qs = params.toString();
+        if (qs) {
+            finalWebhookUrl = `${finalWebhookUrl}${separator}${qs}`;
+        }
     }
 
     // 5. Chamada a API oficial PushinPay

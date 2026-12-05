@@ -2,6 +2,16 @@
 
 Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 
+## [2.3.7] - 2026-12-14
+
+### Corrigido (QR Code PIX e Webhook de Confirmação de Assinaturas)
+* **Servidor de Webhook Dedicado (`portfolio-webhook`)**:
+  * Serviço Node.js `portfolio-webhook` conectado ao PostgreSQL (`portfolio-db`) com endpoints `/api/pushinpay-webhook`, `/api/asaas-webhook` e `/api/pix/status`.
+* **Correção do Gerador BR Code PIX e Telas de Pagamento**:
+  * Corrigido `src/utils/pixPayloadGenerator.js` para emitir tag EMV `01 = 11` (estático reutilizável) no fallback.
+  * Atualizado `ensureInvoicePix` em `src/services/maintenanceService.js` para promover faturas antigas de contingência para cobrança dinâmica oficial.
+  * Adicionado polling automático a cada 5 segundos e botão manual **"Já paguei? Verificar agora"** em `ClientSubscriptionPortal.jsx` e `InvoicePixModal.jsx`.
+
 ## [2.3.6] - 2026-11-20
 
 ### Corrigido (Roteamento SPA e Ponte de Transição de DNS sem Queda)
