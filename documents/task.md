@@ -2,6 +2,14 @@
 
 Roadmap de acompanhamento para a reestruturação visual de alta conversão, com tema claro por padrão e alternador reativo de temas.
 
+- [x] **Correção do QR Code PIX e Webhook de Assinaturas (`ramiell.com` & VPS Oracle)**:
+  - Objetivo: Resolver falhas na geração/leitura do QR Code PIX nas telas de pagamento e ativar a confirmação automática via webhook.
+  - Entregas Realizadas:
+    - Container `portfolio-webhook` (`127.0.0.1:3026`) criado e conectado ao `portfolio-db` com suporte a PushinPay, Asaas e consulta ativa `/api/pix/status`.
+    - Nginx configurado em `ramiell.conf` e `rafaelpitaoficial.conf` para encaminhar webhooks e status PIX.
+    - Corrigida tag EMV `01` de `12` para `11` no `pixPayloadGenerator.js` e promoção automática de faturas de contingência em `ensureInvoicePix`.
+    - Polling automático (5s) e verificação manual adicionados em `ClientSubscriptionPortal.jsx` e `InvoicePixModal.jsx`.
+
 - [x] **Tema Claro por Padrão da Marca RAMIELL (`ramiell.com`)**:
   - Objetivo: Configurar o tema claro como estado inicial padrão em todo o site e manter o alternador reativo Sol/Lua.
   - Entregas Realizadas:

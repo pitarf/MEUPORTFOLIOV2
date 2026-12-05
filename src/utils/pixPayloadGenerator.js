@@ -94,8 +94,8 @@ export const generatePixPayload = ({
     // 1. Payload Format Indicator (00)
     let payload = formatTlv('00', '01');
 
-    // 2. Point of Initiation Method (01: 11 = Estatico / Multiplos pagamentos, 12 = Dinamico)
-    payload += formatTlv('01', '12');
+    // 2. Point of Initiation Method (01: 11 = Estatico / Chave PIX, 12 = Dinamico com URL PSP)
+    payload += formatTlv('01', '11');
 
     // 3. Merchant Account Information (26: GUI br.gov.bcb.pix + Chave Pix + Descricao opcional)
     let merchantAccount = formatTlv('00', 'br.gov.bcb.pix');

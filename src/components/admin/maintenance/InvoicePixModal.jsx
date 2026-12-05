@@ -29,7 +29,7 @@ import {
     RefreshCw
 } from 'lucide-react';
 import { generatePortalUrl } from '@/utils/whatsappMessages';
-import { ensureInvoicePix } from '@/services/maintenanceService';
+import { ensureInvoicePix, checkInvoicePaymentStatus } from '@/services/maintenanceService';
 import QrCodeImage from '@/components/common/QrCodeImage';
 
 /**
@@ -64,11 +64,17 @@ const InvoicePixModal = ({
         setLocalInvoice(invoice);
     }, [invoice]);
 
-    // Auto-recupera ou emite PIX automaticamente caso a fatura esteja pendente e sem codigo
+    // Auto-recupera ou emite PIX automaticamente caso a fatura esteja pendente e sem codigo ou com contingencia antiga
     useEffect(() => {
         if (!isOpen || !localInvoice) return;
 
-        const needsPix = (!localInvoice.pix_qr_code || localInvoice.pix_qr_code.trim() === '' || localInvoice.pushinpay_id?.startsWith('err_fallback_')) && localInvoice.status !== 'cancelado';
+        const needsPix = (
+            !localInvoice.pix_qr_code ||
+            localInvoice.pix_qr_code.trim() === '' ||
+            localInvoice.pushinpay_id?.startsWith('err_fallback_') ||
+            localInvoice.pushinpay_id?.startsWith('emv_brcode_') ||
+            localInvoice.pix_qr_code?.includes('0002010102122636')
+        ) && localInvoice.status !== 'cancelado' && localInvoice.status !== 'pago';
 
         if (needsPix && !loadingPix) {
             let active = true;
@@ -93,6 +99,30 @@ const InvoicePixModal = ({
             return () => { active = false; };
         }
     }, [isOpen, localInvoice?.id, localInvoice?.pix_qr_code]);
+
+    // Polling automatico a cada 5s enquanto o modal estiver aberto aguardando pagamento
+    useEffect(() => {
+        if (!isOpen || !localInvoice?.id || localInvoice.status === 'pago' || localInvoice.status === 'cancelado') return;
+        let active = true;
+        const interval = setInterval(async () => {
+            try {
+                const res = await checkInvoicePaymentStatus(localInvoice.id);
+                if (active && res?.status === 'pago') {
+                    setLocalInvoice((prev) => prev ? { ...prev, status: 'pago', paid_at: res.paid_at || new Date().toISOString() } : prev);
+                    toast({
+                        title: 'Pagamento PIX Confirmado!',
+                        description: `Fatura ${localInvoice.invoice_code || ''} recebida automaticamente.`
+                    });
+                }
+            } catch {
+                // Silencioso no polling
+            }
+        }, 5000);
+        return () => {
+            active = false;
+            clearInterval(interval);
+        };
+    }, [isOpen, localInvoice?.id, localInvoice?.status]);
 
     if (!invoice && !localInvoice) return null;
 

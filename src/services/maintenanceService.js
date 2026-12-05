@@ -807,6 +807,7 @@ export const ensureInvoicePix = async (invoiceId, options = {}) => {
     const hasPixCode = Boolean(invoice.pix_qr_code && invoice.pix_qr_code.trim() !== '');
     const isErrorFallback = invoice.pushinpay_id?.startsWith('err_fallback_');
     const isStaticBrCode = invoice.pushinpay_id?.startsWith('emv_brcode_');
+    const hasInvalidStaticTag = isStaticBrCode && invoice.pix_qr_code?.includes('000201010212');
 
     // Cobrancas dinamicas da PushinPay/Woovi expiram em 24h.
     // Se a fatura foi criada/atualizada ha mais de 20h, o QR Code dinamico expira no app bancario.
@@ -814,13 +815,21 @@ export const ensureInvoicePix = async (invoiceId, options = {}) => {
     const hoursSinceUpdate = (Date.now() - lastUpdate) / (1000 * 60 * 60);
     const isDynamicExpired = !isStaticBrCode && hoursSinceUpdate >= 20;
 
-    // Se possui codigo valido, nao e fallback de erro, nao expirou e nao foi forcada a atualizacao:
-    if (hasPixCode && !isErrorFallback && !isDynamicExpired && !forceRefresh) {
+    const settings = await fetchPushinPaySettings();
+    const asaasSettings = await fetchAsaasSettings().catch(() => ({ active_gateway: 'pushinpay' }));
+    const hasGatewayToken = Boolean(
+        (settings?.pushinpay_token && settings.pushinpay_token.trim() !== '') ||
+        (asaasSettings?.asaas_token && asaasSettings.asaas_token.trim() !== '')
+    );
+
+    // Se era contingencia estatica mas ha gateway configurado, ou se tem tag estatica invalida, promove/regenera
+    const shouldUpgradeStaticToGateway = isStaticBrCode && hasGatewayToken;
+
+    // Se possui codigo valido, nao e fallback de erro, nao expirou, nao precisa promover e nao foi forcada a atualizacao:
+    if (hasPixCode && !isErrorFallback && !isDynamicExpired && !hasInvalidStaticTag && !shouldUpgradeStaticToGateway && !forceRefresh) {
         return invoice;
     }
 
-    const settings = await fetchPushinPaySettings();
-    const asaasSettings = await fetchAsaasSettings().catch(() => ({ active_gateway: 'pushinpay' }));
     const useAsaas = invoice.gateway === 'asaas' || (!invoice.gateway && asaasSettings.active_gateway === 'asaas');
 
     let gatewayResult = null;
@@ -1357,5 +1366,35 @@ export const updateClientProfile = async (email, profileData = {}) => {
     }
 
     return data;
+};
+
+/**
+ * Consulta o status atualizado de pagamento de uma fatura via endpoint de sincronizacao/webhook
+ * (e faz fallback seguro direto no banco de dados caso o endpoint backend nao esteja acessivel).
+ *
+ * @param {string} invoiceId ID da fatura
+ * @returns {Promise<{ status: string, synced_from_gateway?: boolean, paid_at?: string }>}
+ */
+export const checkInvoicePaymentStatus = async (invoiceId) => {
+    if (!invoiceId) throw new Error('ID da fatura nao informado.');
+
+    try {
+        const resp = await fetch(`/api/pix/status?invoiceId=${encodeURIComponent(invoiceId)}`, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' }
+        });
+        if (resp.ok) {
+            return await resp.json();
+        }
+    } catch (err) {
+        console.warn('[checkInvoicePaymentStatus] Endpoint /api/pix/status indisponivel, consultando banco:', err.message);
+    }
+
+    const invoice = await getInvoiceById(invoiceId);
+    return {
+        status: invoice?.status || 'pendente',
+        paid_at: invoice?.paid_at || null,
+        invoice_code: invoice?.invoice_code
+    };
 };
 

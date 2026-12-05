@@ -2,6 +2,20 @@
 
 Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 
+## [2.4.6] - 2026-12-05
+
+### Corrigido (QR Code PIX e Webhook de Confirmação de Assinaturas)
+* **Servidor de Webhook Dedicado (`portfolio-webhook`)**:
+  * Criado e publicado o serviço Node.js `portfolio-webhook` na porta `127.0.0.1:3026` conectado diretamente ao PostgreSQL (`portfolio-db`).
+  * Endpoints ativos em `ramiell.com` e `rafaelpitaoficial.com.br` via Nginx:
+    * `POST /api/pushinpay-webhook`: Recebe notificações JSON ou form-urlencoded, valida o token e executa baixa transacional da fatura e avanço automático do próximo ciclo da assinatura.
+    * `POST /api/asaas-webhook`: Trata eventos `PAYMENT_RECEIVED` e `PAYMENT_CONFIRMED` com baixa transacional e avanço de ciclo.
+    * `GET /api/pix/status`: Consulta status no banco e sincroniza diretamente com PushinPay/Asaas caso o webhook atrase.
+* **Correção do Gerador BR Code PIX e Telas de Pagamento**:
+  * Corrigido `src/utils/pixPayloadGenerator.js` para emitir tag EMV `01 = 11` (estático reutilizável) no fallback, evitando rejeição pelos aplicativos bancários.
+  * Atualizado `ensureInvoicePix` em `src/services/maintenanceService.js` para promover automaticamente faturas antigas de contingência (`emv_brcode_`) ou com tag inválida para cobrança dinâmica oficial quando há gateway configurado.
+  * Adicionado polling automático a cada 5 segundos e botão manual **"Já paguei? Verificar agora"** em `ClientSubscriptionPortal.jsx`, além de polling em tempo real em `InvoicePixModal.jsx`.
+
 ## [2.4.5] - 2026-11-25
 
 ### Modificado (Definição do Tema Claro como Padrão de Marca)

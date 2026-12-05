@@ -59,7 +59,8 @@ import {
     fetchClientPortalData,
     createClientTicket,
     updateClientProfile,
-    ensureInvoicePix
+    ensureInvoicePix,
+    checkInvoicePaymentStatus
 } from '@/services/maintenanceService';
 import { notifyClientTicketUpdate } from '@/services/ticketNotificationService';
 import {
@@ -92,6 +93,8 @@ const ClientSubscriptionPortal = () => {
 
     // Estados de acoes e modais
     const [selectedPixInvoice, setSelectedPixInvoice] = useState(null);
+    const [loadingPixId, setLoadingPixId] = useState(null);
+    const [checkingPaymentId, setCheckingPaymentId] = useState(null);
     const [copiedPix, setCopiedPix] = useState(false);
 
     // Modal de recibo de fatura paga
@@ -437,6 +440,56 @@ const ClientSubscriptionPortal = () => {
     };
 
     /**
+     * Verifica se a fatura aberta com QR Code foi paga (via webhook ou consulta direta ao gateway)
+     */
+    const handleVerifyPixPayment = useCallback(async (invoiceId, silent = false) => {
+        if (!invoiceId) return false;
+        if (!silent) setCheckingPaymentId(invoiceId);
+        try {
+            const res = await checkInvoicePaymentStatus(invoiceId);
+            if (res?.status === 'pago') {
+                toast({
+                    title: 'Pagamento Confirmado!',
+                    description: 'Seu pagamento PIX foi identificado e a fatura já está quitada.'
+                });
+                setSelectedPixInvoice(null);
+                const identifier = lookupInput || localStorage.getItem('rp_maintenance_client_lookup');
+                if (identifier) {
+                    await handlePerformLookup(identifier, false);
+                }
+                return true;
+            }
+            if (!silent) {
+                toast({
+                    title: 'Aguardando confirmação',
+                    description: 'O pagamento ainda consta como pendente. Caso tenha acabado de pagar, aguarde alguns segundos.'
+                });
+            }
+            return false;
+        } catch (err) {
+            if (!silent) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Erro ao verificar pagamento',
+                    description: err.message || 'Não foi possível consultar o status no momento.'
+                });
+            }
+            return false;
+        } finally {
+            if (!silent) setCheckingPaymentId(null);
+        }
+    }, [lookupInput, toast]);
+
+    // Polling automatico a cada 5s enquanto o painel de QR Code PIX estiver aberto
+    useEffect(() => {
+        if (!selectedPixInvoice?.id || selectedPixInvoice.status === 'pago') return;
+        const interval = setInterval(() => {
+            handleVerifyPixPayment(selectedPixInvoice.id, true);
+        }, 5000);
+        return () => clearInterval(interval);
+    }, [selectedPixInvoice?.id, selectedPixInvoice?.status, handleVerifyPixPayment]);
+
+    /**
      * Alterna a exibicao do PIX da fatura, garantindo a emissao do QR Code caso necessario ou renovando quando solicitado
      */
     const handleTogglePixInvoice = async (inv, forceRenew = false) => {
@@ -446,6 +499,8 @@ const ClientSubscriptionPortal = () => {
             return;
         }
 
+        setSelectedPixInvoice(inv);
+        setLoadingPixId(inv.id);
         try {
             const updated = await ensureInvoicePix(inv.id, { forceRefresh: forceRenew });
             const resolved = updated || inv;
@@ -466,13 +521,15 @@ const ClientSubscriptionPortal = () => {
         } catch (err) {
             console.warn('Aviso ao sincronizar PIX no portal:', err.message);
             setSelectedPixInvoice(inv);
+        } finally {
+            setLoadingPixId(null);
         }
     };
 
     return (
         <>
             <Helmet>
-                <title>Portal do Assinante : Rafael Pita Solutions</title>
+                <title>Portal do Assinante : RAMIELL</title>
                 <meta
                     name="description"
                     content="Área exclusiva de assinantes para consulta de faturas PIX, comprovantes de manutenção e abertura de chamados técnicos."
@@ -856,84 +913,106 @@ const ClientSubscriptionPortal = () => {
 
                                                     {/* Painel do QR Code e Copia e Cola Expansivel */}
                                                     <AnimatePresence>
-                                                        {isSelected && (
-                                                            <motion.div
-                                                                initial={{ opacity: 0, height: 0 }}
-                                                                animate={{ opacity: 1, height: 'auto' }}
-                                                                exit={{ opacity: 0, height: 0 }}
-                                                                className="pt-4 border-t border-border space-y-4 text-center overflow-hidden"
-                                                            >
-                                                                {/* Imagem do QR Code */}
-                                                                <div className="p-3 bg-white dark:bg-zinc-950 rounded-xl border border-border inline-block mx-auto shadow-sm">
-                                                                    {(inv.pix_qr_code_base64 || inv.pix_qr_code) ? (
-                                                                        <QrCodeImage
-                                                                            value={inv.pix_qr_code}
-                                                                            imageBase64={inv.pix_qr_code_base64}
-                                                                            size={176}
-                                                                            className="w-44 h-44 object-contain rounded-lg"
-                                                                            alt="QR Code PIX para pagamento"
-                                                                        />
-                                                                    ) : (
-                                                                        <div className="w-44 h-44 flex items-center justify-center text-xs text-muted-foreground">
-                                                                            QR Code indisponível
+                                                        {isSelected && (() => {
+                                                            const activePixInv = selectedPixInvoice?.id === inv.id ? selectedPixInvoice : inv;
+                                                            const isPixLoading = loadingPixId === inv.id;
+                                                            const isCheckingPay = checkingPaymentId === inv.id;
+                                                            return (
+                                                                <motion.div
+                                                                    initial={{ opacity: 0, height: 0 }}
+                                                                    animate={{ opacity: 1, height: 'auto' }}
+                                                                    exit={{ opacity: 0, height: 0 }}
+                                                                    className="pt-4 border-t border-border space-y-4 text-center overflow-hidden"
+                                                                >
+                                                                    {/* Imagem do QR Code */}
+                                                                    <div className="p-3 bg-white dark:bg-zinc-950 rounded-xl border border-border inline-block mx-auto shadow-sm">
+                                                                        {isPixLoading ? (
+                                                                            <div className="w-44 h-44 flex flex-col items-center justify-center text-xs text-muted-foreground gap-2">
+                                                                                <Loader2 className="w-7 h-7 animate-spin text-emerald-500" />
+                                                                                <span>Gerando QR Code PIX...</span>
+                                                                            </div>
+                                                                        ) : (activePixInv.pix_qr_code_base64 || activePixInv.pix_qr_code) ? (
+                                                                            <QrCodeImage
+                                                                                value={activePixInv.pix_qr_code}
+                                                                                imageBase64={activePixInv.pix_qr_code_base64}
+                                                                                size={176}
+                                                                                className="w-44 h-44 object-contain rounded-lg"
+                                                                                alt="QR Code PIX para pagamento"
+                                                                            />
+                                                                        ) : (
+                                                                            <div className="w-44 h-44 flex items-center justify-center text-xs text-muted-foreground">
+                                                                                QR Code indisponível
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+
+                                                                    <p className="text-xs text-muted-foreground">
+                                                                        Abra o app do seu banco, escolha <strong>Pix</strong> e aponte a câmera.
+                                                                    </p>
+
+                                                                    <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-0.5">
+                                                                        <Button
+                                                                            type="button"
+                                                                            size="sm"
+                                                                            variant="outline"
+                                                                            onClick={() => handleVerifyPixPayment(inv.id, false)}
+                                                                            disabled={isCheckingPay || isPixLoading}
+                                                                            className="text-xs gap-1.5 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
+                                                                        >
+                                                                            {isCheckingPay ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                                                                            {isCheckingPay ? 'Verificando...' : 'Já paguei? Verificar agora'}
+                                                                        </Button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleTogglePixInvoice(inv, true)}
+                                                                            disabled={isPixLoading}
+                                                                            className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 font-medium px-2 py-1"
+                                                                        >
+                                                                            <RefreshCw className={`w-3 h-3 ${isPixLoading ? 'animate-spin' : ''}`} />
+                                                                            Atualizar QR Code
+                                                                        </button>
+                                                                    </div>
+
+                                                                    {/* Copia e Cola */}
+                                                                    {activePixInv.pix_qr_code && (
+                                                                        <div className="space-y-1.5 text-left">
+                                                                            <Label className="text-xs font-semibold text-muted-foreground">
+                                                                                Ou pague com o PIX Copia e Cola:
+                                                                            </Label>
+                                                                            <div className="flex items-center gap-2">
+                                                                                <input
+                                                                                    readOnly
+                                                                                    value={activePixInv.pix_qr_code}
+                                                                                    className="w-full text-xs font-mono p-2 rounded-lg border border-border bg-muted/40 truncate select-all"
+                                                                                />
+                                                                                <Button
+                                                                                    type="button"
+                                                                                    size="sm"
+                                                                                    onClick={() => handleCopyPixCode(activePixInv.pix_qr_code)}
+                                                                                    className={`flex-shrink-0 transition-colors ${
+                                                                                        copiedPix
+                                                                                            ? 'bg-emerald-600 text-white'
+                                                                                            : 'bg-primary text-primary-foreground'
+                                                                                    }`}
+                                                                                >
+                                                                                    {copiedPix ? (
+                                                                                        <>
+                                                                                            <Check className="w-3.5 h-3.5 mr-1" />
+                                                                                            Copiado!
+                                                                                        </>
+                                                                                    ) : (
+                                                                                        <>
+                                                                                            <Copy className="w-3.5 h-3.5 mr-1" />
+                                                                                            Copiar
+                                                                                        </>
+                                                                                    )}
+                                                                                </Button>
+                                                                            </div>
                                                                         </div>
                                                                     )}
-                                                                </div>
-
-                                                                <p className="text-xs text-muted-foreground">
-                                                                    Abra o app do seu banco, escolha <strong>Pix</strong> e aponte a câmera.
-                                                                </p>
-
-                                                                <div className="pt-0.5">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => handleTogglePixInvoice(inv, true)}
-                                                                        className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 font-medium"
-                                                                    >
-                                                                        <RefreshCw className="w-3 h-3" />
-                                                                        Problema ao ler QR Code ou cobrança expirou? Clique para atualizar
-                                                                    </button>
-                                                                </div>
-
-                                                                {/* Copia e Cola */}
-                                                                {inv.pix_qr_code && (
-                                                                    <div className="space-y-1.5 text-left">
-                                                                        <Label className="text-xs font-semibold text-muted-foreground">
-                                                                            Ou pague com o PIX Copia e Cola:
-                                                                        </Label>
-                                                                        <div className="flex items-center gap-2">
-                                                                            <input
-                                                                                readOnly
-                                                                                value={inv.pix_qr_code}
-                                                                                className="w-full text-xs font-mono p-2 rounded-lg border border-border bg-muted/40 truncate select-all"
-                                                                            />
-                                                                            <Button
-                                                                                type="button"
-                                                                                size="sm"
-                                                                                onClick={() => handleCopyPixCode(inv.pix_qr_code)}
-                                                                                className={`flex-shrink-0 transition-colors ${
-                                                                                    copiedPix
-                                                                                        ? 'bg-emerald-600 text-white'
-                                                                                        : 'bg-primary text-primary-foreground'
-                                                                                }`}
-                                                                            >
-                                                                                {copiedPix ? (
-                                                                                    <>
-                                                                                        <Check className="w-3.5 h-3.5 mr-1" />
-                                                                                        Copiado!
-                                                                                    </>
-                                                                                ) : (
-                                                                                    <>
-                                                                                        <Copy className="w-3.5 h-3.5 mr-1" />
-                                                                                        Copiar
-                                                                                    </>
-                                                                                )}
-                                                                            </Button>
-                                                                        </div>
-                                                                    </div>
-                                                                )}
-                                                            </motion.div>
-                                                        )}
+                                                                </motion.div>
+                                                            );
+                                                        })()}
                                                     </AnimatePresence>
                                                 </div>
                                             );
