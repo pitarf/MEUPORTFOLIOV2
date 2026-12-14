@@ -889,6 +889,15 @@ const ClientSubscriptionPortal = () => {
                                                         </span>
                                                     </div>
 
+                                                    {inv.notes && (
+                                                        <div className="p-3 rounded-xl bg-muted/40 border border-border/60 text-xs text-muted-foreground whitespace-pre-line leading-relaxed">
+                                                            <span className="block text-[11px] font-semibold text-foreground mb-1">
+                                                                Descrição do Serviço:
+                                                            </span>
+                                                            {inv.notes}
+                                                        </div>
+                                                    )}
+
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                         <Button
                                                             type="button"
