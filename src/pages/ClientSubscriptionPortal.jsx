@@ -739,106 +739,6 @@ const ClientSubscriptionPortal = () => {
                                 </div>
                             )}
 
-                            {/* Seção 1: Minhas Assinaturas Ativas */}
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                                        <ShieldCheck className="w-5 h-5 text-primary" />
-                                        Planos de Manutenção Contratados
-                                    </h2>
-                                    <span className="text-xs text-muted-foreground font-medium">
-                                        {portalData.subscriptions.length} {portalData.subscriptions.length === 1 ? 'plano' : 'planos'}
-                                    </span>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {portalData.subscriptions.map((sub) => {
-                                        const statusMeta = getSubscriptionStatusMeta(sub.status);
-                                        const category = sub.category?.name || 'Manutenção Web';
-
-                                        return (
-                                            <div
-                                                key={sub.id}
-                                                className="p-5 rounded-2xl border border-border bg-card shadow-sm flex flex-col justify-between hover:border-primary/40 transition-colors space-y-4"
-                                            >
-                                                <div className="space-y-3">
-                                                    <div className="flex items-start justify-between gap-2">
-                                                        <span className="text-[11px] font-semibold text-muted-foreground px-2 py-0.5 rounded-md bg-muted border border-border/50">
-                                                            {category}
-                                                        </span>
-                                                        <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${statusMeta.badgeClass}`}>
-                                                            {statusMeta.label}
-                                                        </span>
-                                                    </div>
-
-                                                    <div>
-                                                        <h3 className="font-bold text-base text-foreground">
-                                                            {sub.plan_title}
-                                                        </h3>
-                                                        {sub.plan_description && (
-                                                            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                                                                {sub.plan_description}
-                                                            </p>
-                                                        )}
-
-                                                        {sub.covered_websites && parseCoveredWebsites(sub.covered_websites).length > 0 && (
-                                                            <div className="mt-2.5 pt-2 border-t border-border/50 space-y-1">
-                                                                <span className="text-[11px] font-semibold text-primary flex items-center gap-1">
-                                                                    <Globe className="w-3 h-3" />
-                                                                    Sites Atendidos ({parseCoveredWebsites(sub.covered_websites).length}):
-                                                                </span>
-                                                                <div className="flex flex-wrap gap-1">
-                                                                    {parseCoveredWebsites(sub.covered_websites).map((siteUrl, sIdx) => {
-                                                                        const safeUrl = ensureUrlProtocol(siteUrl);
-                                                                        return (
-                                                                            <a
-                                                                                key={sIdx}
-                                                                                href={safeUrl}
-                                                                                target="_blank"
-                                                                                rel="noopener noreferrer"
-                                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-primary/10 text-primary hover:bg-primary/20 transition-colors border border-primary/20"
-                                                                                title={`Acessar ${siteUrl}`}
-                                                                            >
-                                                                                <Globe className="w-2.5 h-2.5" />
-                                                                                {siteUrl}
-                                                                                <ExternalLink className="w-2.5 h-2.5 opacity-70" />
-                                                                            </a>
-                                                                        );
-                                                                    })}
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                <div className="pt-3 border-t border-border/60 space-y-2 text-xs">
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-muted-foreground">Valor Mensal:</span>
-                                                        <span className="font-bold text-sm text-foreground">
-                                                            {formatCurrencyBRL(sub.current_price)}
-                                                        </span>
-                                                    </div>
-
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-muted-foreground">Vencimento Fixo:</span>
-                                                        <span className="font-medium text-foreground">
-                                                            Todo dia {sub.billing_day}
-                                                        </span>
-                                                    </div>
-
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-muted-foreground">Próxima Cobrança:</span>
-                                                        <span className="font-semibold text-primary">
-                                                            {formatDateBR(sub.next_due_date)}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
                             {/* Seção 2: Faturas em Aberto (Cobrancas PIX) */}
                             <div className="space-y-4">
                                 <div className="flex items-center justify-between">
@@ -1028,6 +928,106 @@ const ClientSubscriptionPortal = () => {
                                         })}
                                     </div>
                                 )}
+                            </div>
+
+                            {/* Seção 1: Minhas Assinaturas Ativas */}
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                                        <ShieldCheck className="w-5 h-5 text-primary" />
+                                        Planos de Manutenção Contratados
+                                    </h2>
+                                    <span className="text-xs text-muted-foreground font-medium">
+                                        {portalData.subscriptions.length} {portalData.subscriptions.length === 1 ? 'plano' : 'planos'}
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {portalData.subscriptions.map((sub) => {
+                                        const statusMeta = getSubscriptionStatusMeta(sub.status);
+                                        const category = sub.category?.name || 'Manutenção Web';
+
+                                        return (
+                                            <div
+                                                key={sub.id}
+                                                className="p-5 rounded-2xl border border-border bg-card shadow-sm flex flex-col justify-between hover:border-primary/40 transition-colors space-y-4"
+                                            >
+                                                <div className="space-y-3">
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <span className="text-[11px] font-semibold text-muted-foreground px-2 py-0.5 rounded-md bg-muted border border-border/50">
+                                                            {category}
+                                                        </span>
+                                                        <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${statusMeta.badgeClass}`}>
+                                                            {statusMeta.label}
+                                                        </span>
+                                                    </div>
+
+                                                    <div>
+                                                        <h3 className="font-bold text-base text-foreground">
+                                                            {sub.plan_title}
+                                                        </h3>
+                                                        {sub.plan_description && (
+                                                            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                                                                {sub.plan_description}
+                                                            </p>
+                                                        )}
+
+                                                        {sub.covered_websites && parseCoveredWebsites(sub.covered_websites).length > 0 && (
+                                                            <div className="mt-2.5 pt-2 border-t border-border/50 space-y-1">
+                                                                <span className="text-[11px] font-semibold text-primary flex items-center gap-1">
+                                                                    <Globe className="w-3 h-3" />
+                                                                    Sites Atendidos ({parseCoveredWebsites(sub.covered_websites).length}):
+                                                                </span>
+                                                                <div className="flex flex-wrap gap-1">
+                                                                    {parseCoveredWebsites(sub.covered_websites).map((siteUrl, sIdx) => {
+                                                                        const safeUrl = ensureUrlProtocol(siteUrl);
+                                                                        return (
+                                                                            <a
+                                                                                key={sIdx}
+                                                                                href={safeUrl}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-primary/10 text-primary hover:bg-primary/20 transition-colors border border-primary/20"
+                                                                                title={`Acessar ${siteUrl}`}
+                                                                            >
+                                                                                <Globe className="w-2.5 h-2.5" />
+                                                                                {siteUrl}
+                                                                                <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                                                                            </a>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                <div className="pt-3 border-t border-border/60 space-y-2 text-xs">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-muted-foreground">Valor Mensal:</span>
+                                                        <span className="font-bold text-sm text-foreground">
+                                                            {formatCurrencyBRL(sub.current_price)}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-muted-foreground">Vencimento Fixo:</span>
+                                                        <span className="font-medium text-foreground">
+                                                            Todo dia {sub.billing_day}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-muted-foreground">Próxima Cobrança:</span>
+                                                        <span className="font-semibold text-primary">
+                                                            {formatDateBR(sub.next_due_date)}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
                             </div>
 
                             {/* Seção 3: Historico de Faturas Pagas & Recibos */}
