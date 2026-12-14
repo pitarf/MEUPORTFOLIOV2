@@ -472,11 +472,17 @@ const InvoicePdfModal = ({
                                         <tr>
                                             <td className="py-3.5 px-3 space-y-1">
                                                 <div className="font-bold text-slate-900 text-sm">
-                                                    {subscription.plan_title || 'Plano de Manutenção Contínua'}
+                                                    {activeInvoice.notes ? 'Serviço Técnico / Detalhamento da Fatura' : (subscription.plan_title || 'Plano de Manutenção Contínua')}
                                                 </div>
-                                                <p className="text-slate-600 text-[11px] leading-relaxed">
-                                                    {subscription.plan_description || 'Serviços de sustentação tecnológica, hospedagem e monitoramento contínuo da aplicação web.'}
-                                                </p>
+                                                {activeInvoice.notes ? (
+                                                    <div className="text-slate-700 text-[11px] leading-relaxed whitespace-pre-line bg-slate-50 border border-slate-200 rounded-lg p-2.5 my-1.5">
+                                                        {activeInvoice.notes}
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-slate-600 text-[11px] leading-relaxed">
+                                                        {subscription.plan_description || 'Serviços de sustentação tecnológica, hospedagem e monitoramento contínuo da aplicação web.'}
+                                                    </p>
+                                                )}
 
                                                 {/* Destaque das Aplicacoes e Websites Cobertos */}
                                                 {coveredWebsitesList.length > 0 && (
