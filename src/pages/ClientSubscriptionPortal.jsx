@@ -117,6 +117,9 @@ const ClientSubscriptionPortal = () => {
         setClientPdfModalOpen(true);
     };
 
+    // Controle de copia de texto da fatura para WhatsApp
+    const [copiedWhatsappInvoiceId, setCopiedWhatsappInvoiceId] = useState(null);
+
     // Modal de abertura de chamado
     const [ticketModalOpen, setTicketModalOpen] = useState(false);
     const [ticketSaving, setTicketSaving] = useState(false);
@@ -312,6 +315,72 @@ const ClientSubscriptionPortal = () => {
                 description: 'Por favor, selecione e copie o código manualmente.'
             });
         }
+    };
+
+    /**
+     * Monta o texto formatado para envio/cópia no WhatsApp com os dados da fatura
+     */
+    const buildInvoiceWhatsappText = (inv) => {
+        const sub = portalData?.subscriptions?.find((s) => s.id === inv.subscription_id);
+        const clientName = portalData?.client?.name || sub?.client_name || '';
+        const firstName = clientName ? ` ${clientName.split(' ')[0]}` : '';
+        const lookupParam = encodeURIComponent(
+            portalData?.client?.email || portalData?.client?.document || lookupInput || ''
+        );
+        const portalUrl = lookupParam
+            ? `${window.location.origin}/minha-assinatura?lookup=${lookupParam}`
+            : window.location.href;
+        const activeInv = selectedPixInvoice?.id === inv.id ? selectedPixInvoice : inv;
+        const pixCode = activeInv?.pix_qr_code;
+
+        let text = `Olá${firstName}, tudo bem?\n\nSegue o resumo da fatura:\n\n*Fatura:* ${inv.invoice_code}\n*Valor:* ${formatCurrencyBRL(inv.amount)}\n*Vencimento:* ${formatDateBR(inv.due_date)}`;
+
+        if (inv.notes && inv.notes.trim()) {
+            text += `\n\n*Descrição do Serviço:*\n${inv.notes.trim()}`;
+        }
+
+        if (pixCode) {
+            text += `\n\n*PIX Copia e Cola:*\n\`${pixCode}\``;
+        }
+
+        text += `\n\n*Acesse a fatura e o QR Code PIX:*\n${portalUrl}`;
+        return text;
+    };
+
+    /**
+     * Copia o texto formatado da fatura para colar no WhatsApp
+     */
+    const handleCopyInvoiceWhatsapp = async (inv) => {
+        const text = buildInvoiceWhatsappText(inv);
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopiedWhatsappInvoiceId(inv.id);
+            toast({
+                title: 'Texto copiado!',
+                description: 'Mensagem pronta para colar no WhatsApp.'
+            });
+            setTimeout(() => setCopiedWhatsappInvoiceId(null), 3000);
+        } catch (err) {
+            console.error('Erro ao copiar mensagem para WhatsApp:', err);
+            toast({
+                variant: 'destructive',
+                title: 'Erro ao copiar',
+                description: 'Não foi possível copiar o texto automaticamente.'
+            });
+        }
+    };
+
+    /**
+     * Abre o WhatsApp com a mensagem da fatura preenchida
+     */
+    const handleSendInvoiceWhatsapp = (inv) => {
+        const text = buildInvoiceWhatsappText(inv);
+        const rawPhone = (portalData?.client?.phone || '').replace(/\D/g, '');
+        const cleanPhone = rawPhone.length >= 10
+            ? (rawPhone.startsWith('55') ? rawPhone : `55${rawPhone}`)
+            : '';
+        const baseUrl = cleanPhone ? `https://wa.me/${cleanPhone}` : 'https://wa.me/';
+        window.open(`${baseUrl}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
     };
 
     /**
@@ -817,6 +886,39 @@ const ClientSubscriptionPortal = () => {
                                                         >
                                                             <QrCode className="w-4 h-4" />
                                                             {isSelected ? 'Ocultar PIX' : 'Pagar com PIX'}
+                                                        </Button>
+                                                    </div>
+
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            onClick={() => handleCopyInvoiceWhatsapp(inv)}
+                                                            className="w-full border-border hover:bg-muted/60 font-semibold py-2 flex items-center justify-center gap-1.5 text-xs"
+                                                            title="Copiar mensagem formatada da fatura para o WhatsApp"
+                                                        >
+                                                            {copiedWhatsappInvoiceId === inv.id ? (
+                                                                <>
+                                                                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                                                    Texto Copiado!
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Copy className="w-3.5 h-3.5" />
+                                                                    Copiar p/ WhatsApp
+                                                                </>
+                                                            )}
+                                                        </Button>
+
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            onClick={() => handleSendInvoiceWhatsapp(inv)}
+                                                            className="w-full border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold py-2 flex items-center justify-center gap-1.5 text-xs"
+                                                            title="Abrir conversa no WhatsApp com a mensagem da fatura"
+                                                        >
+                                                            <WhatsAppIcon className="w-3.5 h-3.5" />
+                                                            Enviar no WhatsApp
                                                         </Button>
                                                     </div>
 
