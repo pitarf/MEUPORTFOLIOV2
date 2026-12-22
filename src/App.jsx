@@ -35,6 +35,7 @@ const Support = lazy(() => import('@/pages/Support'));
 const TrackTicket = lazy(() => import('@/pages/TrackTicket'));
 const ClientProjectTrack = lazy(() => import('@/pages/ClientProjectTrack'));
 const ClientSubscriptionPortal = lazy(() => import('@/pages/ClientSubscriptionPortal'));
+const DocApi = lazy(() => import('@/pages/DocApi'));
 
 // Landing pages jurídicas e prospecção
 const LegalLandingPage = lazy(() => import('@/pages/legal/LegalLandingPage'));
@@ -120,6 +121,8 @@ function App() {
                                     <Route path="/assinaturas" element={<Subscriptions />} />
                                     <Route path="/minha-assinatura" element={<ClientSubscriptionPortal />} />
                                     <Route path="/area-cliente-assinaturas" element={<ClientSubscriptionPortal />} />
+                                    <Route path="/doc-api" element={<DocApi />} />
+                                    <Route path="/docapi" element={<DocApi />} />
                                     <Route path="/portfolio-fotografia" element={<PhotographyLanding />} />
                                     <Route path="/portfolio-fotografia/galeria" element={<PhotographyPortfolio />} />
                                     {isPhotoSubdomain && <Route path="/galeria" element={<PhotographyPortfolio />} />}
